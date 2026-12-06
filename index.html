@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f243f">
+<title>Dolunay ve Benekli’nin Maceraları · PlayKubu</title>
+<link rel="stylesheet" href="./book.css">
+<script type="module" src="./book.js"></script>
+</head>
+<body>
+<aside id="rotate-screen"><strong id="rotate-title">Telefonunu yatay çevir</strong><button id="landscape" type="button">Yatay ekranı aç</button></aside>
+<header>
+  <a id="library" href="https://playkubu.com/kutuphane">← Kütüphane</a>
+  <span class="wordmark">PlayKubu</span>
+  <label class="language"><span id="language-label">Dil</span><select id="language"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+</header>
+<main id="reader">
+  <section class="heading"><h1 id="title">Dolunay ve Benekli’nin Maceraları</h1><p id="byline">Yazan ve resimleyen İlayda Soyupak</p></section>
+  <p id="load-status" role="status">Kitap açılıyor…</p>
+  <div id="book" hidden>
+    <div id="spread" class="spread" aria-label="Kitap sayfaları"></div>
+    <div id="chapter" hidden>
+      <h2 id="chapter-title"></h2>
+      <p id="chapter-note" class="visually-hidden"></p>
+      <div id="chapter-actions" class="controls"></div>
+    </div>
+    <nav class="controls navigation" aria-label="Sayfalar">
+      <button id="previous" type="button"><img src="./ui/next.png" alt=""></button>
+      <span id="page-number" aria-live="polite"></span>
+      <button id="next" type="button"><img src="./ui/next.png" alt=""></button>
+    </nav>
+    <div class="controls"><audio id="narration" preload="metadata" hidden></audio><div id="audio-controls" class="audio-controls" hidden><button id="narration-toggle" type="button" class="quiet"><img src="./ui/play.png" alt=""></button><input id="narration-progress" type="range" min="0" max="100" value="0" step="0.1"></div><button id="music" type="button" class="quiet" aria-pressed="false"><img src="./ui/muted.png" alt=""></button><button id="restart" type="button" class="quiet" hidden></button></div>
+  </div>
+</main>
+<section id="scanner" aria-labelledby="scan-title" hidden>
+  <div class="scan-controls"><button id="stop" type="button"></button><h2 id="scan-title"></h2></div>
+  <div id="scene"></div>
+  <div class="scan-footer">
+    <p id="scan-status" role="status"></p>
+    <div id="scan-actions" class="controls"></div>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,260 @@
+import { createExperience } from './experience.js';
+
+const get = id => document.getElementById(id);
+const language = get('language');
+const audio = get('narration');
+const musicControl = get('music');
+const music = new Audio();
+music.preload = 'none';
+music.loop = true;
+music.volume = .1;
+let followNarration = false;
+const narrationToggle = get('narration-toggle');
+const narrationProgress = get('narration-progress');
+audio.addEventListener('play', () => { followNarration = true; });
+const spread = get('spread');
+const chapter = get('chapter');
+const unityFonts = {
+  '6536dec60cc2944d6b022dcb9b6f5e71': 'Temel',
+  '693e98a2183e54894ac40f3362d64304': 'Caesar',
+  'd1728ba5990034831bbe01f3a2578b70': 'Liberation',
+  '51535e851d52f45859a8c7012aaf44a3': 'Tilt',
+};
+const stageNames = [
+  ['Benekli ile tanış', 'Akbaba ile tanış', 'Meet Benekli', 'Meet the vulture'],
+  ['Duvara el izi yap', 'Duvara el izi yap', 'Make a handprint', 'Make a handprint'],
+  ['Çatalhöyük’ü keşfet', 'Çatalhöyük’ü keşfet', 'Explore Çatalhöyük', 'Explore Çatalhöyük'],
+  ['Haydi dans edelim!', 'Haydi dans edelim!', 'Let’s dance!', 'Let’s dance!'],
+];
+const stops = new Map([[10, 0], [17, 1], [21, 2], [22, 3]]);
+const selection = { animal: 'leopard', page: 0, completed: new Set() };
+let data;
+let openedStage;
+const tr = (turkish, english) => language.value === 'tr' ? turkish : english;
+const nameOf = animal => animal === 'vulture' ? tr('Akbaba', 'Vulture') : 'Benekli';
+const stageName = (id, animal) => stageNames[id][(language.value === 'tr' ? 0 : 2) + (animal === 'vulture' ? 1 : 0)];
+
+function button(title, onClick, quiet = false) {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.textContent = title;
+  node.onclick = onClick;
+  if (quiet) node.className = 'quiet';
+  return node;
+}
+
+function leaf(content) {
+  if (!content) return null;
+  const node = document.createElement('article');
+  node.className = 'leaf';
+  if (content.art) {
+    const img = new Image();
+    img.src = content.art;
+    img.alt = tr('Hikâye çizimi', 'Story illustration');
+    node.append(img);
+  }
+  content.text.forEach((paragraph, index) => {
+    if (!paragraph[language.value]) return;
+    const p = document.createElement('p');
+    p.textContent = paragraph[language.value];
+    const box = content.layout?.[index];
+    if (!box) {
+      node.append(p);
+      return;
+    }
+    const [left, top, width, height, size, color, horizontal, vertical, font] = box;
+    const frame = document.createElement('div');
+    frame.className = 'page-text';
+    Object.assign(frame.style, {
+      left: left + '%', top: top + '%', width: width + '%', height: height + '%',
+      color, fontFamily: (unityFonts[font] || 'Temel') + ', Temel, sans-serif',
+      fontSize: size + 'cqw', lineHeight: '1.15',
+      textAlign: ({ 2: 'center', 4: 'right', 8: 'justify' })[horizontal] ?? 'left',
+      justifyContent: ({ 512: 'center', 1024: 'flex-end' })[vertical] ?? 'flex-start',
+    });
+    frame.append(p);
+    node.append(frame);
+  });
+  if (content.logos) {
+    const logos = document.createElement('div');
+    logos.className = 'logos';
+    for (const path of content.logos) {
+      const img = new Image();
+      img.src = path;
+      img.alt = '';
+      logos.append(img);
+    }
+    node.append(logos);
+  }
+  return node;
+}
+
+function narrationFor(page) {
+  const tracks = data.audio[language.value];
+  const turkish = language.value === 'tr';
+  if (page < 2) return tracks[turkish ? 'WelcomeAudiosTR' : 'WelcomeAudiosEN'][page];
+  const alternateIndex = [11, 12, 18].indexOf(page);
+  if (selection.animal === 'vulture' && alternateIndex >= 0) {
+    return tracks[turkish ? 'turkishVultureClips' : 'englishVultureClips'][alternateIndex];
+  }
+  return tracks[turkish ? 'turkishAudioClips' : 'englishAudioClips'][page - 2];
+}
+
+function render() {
+  const { animal, page, completed } = selection;
+  const pages = animal === 'vulture' ? data.alternate : data.standard;
+  document.documentElement.lang = language.value;
+  get('library').textContent = tr('← Kütüphane', '← Library');
+  get('language-label').textContent = tr('Dil', 'Language');
+  get('title').textContent = tr('Dolunay ve Benekli’nin Maceraları', 'The Adventures of Dolunay and Benekli');
+  get('byline').textContent = tr('Yazan ve resimleyen İlayda Soyupak', 'Written and illustrated by İlayda Soyupak');
+  get('previous').setAttribute('aria-label', tr('Önceki sayfa', 'Previous page'));
+  get('next').setAttribute('aria-label', tr('Sonraki sayfa', 'Next page'));
+  get('rotate-title').textContent = tr('Telefonunu yatay çevir', 'Turn your phone sideways');
+  get('landscape').hidden = !document.documentElement.requestFullscreen || !window.screen?.orientation?.lock;
+  get('landscape').textContent = tr('Yatay ekranı aç', 'Open landscape view');
+  musicControl.setAttribute('aria-label', tr('Arka plan müziği', 'Background music'));
+  syncNarrationControls();
+  narrationProgress.setAttribute('aria-label', tr('Seslendirme ilerlemesi', 'Narration progress'));
+  get('restart').textContent = tr('Başa dön', 'Start over');
+  get('restart').hidden = page === 0;
+  get('page-number').textContent = `${page + 1} / ${pages.length}`;
+  spread.replaceChildren(...pages[page].map(leaf).filter(Boolean));
+  const track = narrationFor(page);
+  get('audio-controls').hidden = !track;
+  if (track && audio.getAttribute('src') !== track) {
+    const autoplay = followNarration && !openedStage;
+    audio.src = track;
+    if (autoplay) audio.play().catch(() => {});
+  }
+  if (!track && audio.hasAttribute('src')) {
+    audio.removeAttribute('src');
+    audio.load();
+  }
+
+  const station = stops.get(page);
+  const required = station != null && !completed.has(station);
+  get('previous').disabled = page === 0;
+  get('next').disabled = page === pages.length - 1 || required;
+  chapter.hidden = station == null;
+  if (station == null) return;
+  get('chapter-title').textContent = station === 0
+    ? tr('Kiminle tanışmak istersin?', 'Who would you like to meet?')
+    : stageName(station, animal);
+  get('chapter-note').textContent = tr('Hikâyeye devam etmek için kartı kameraya göster veya sahneyi ekranda aç.',
+    'Scan the card or open the scene on screen to continue the story.');
+  const scenes = station === 0 ? ['leopard', 'vulture'] : [animal];
+  get('chapter-actions').replaceChildren(...scenes.map(choice => button(
+    station === 0 ? nameOf(choice) : tr('Deneyimi aç', 'Open experience'),
+    () => openExperience(station, choice)
+  )));
+}
+
+function turn(direction) {
+  if ((direction < 0 ? get('previous') : get('next')).disabled) return;
+  selection.page += direction;
+  render();
+  window.scrollTo(0, 0);
+}
+
+const experience = createExperience({ get, tr, button, soundFor(id) {
+  return data.arPrompts?.[language.value]?.[id];
+}, onClose(completed) {
+  get('reader').hidden = false;
+  const prior = openedStage;
+  openedStage = null;
+  if (completed) {
+    if (prior.station === 0 && selection.animal !== prior.animal) {
+      selection.completed.clear();
+      selection.animal = prior.animal;
+    }
+    selection.completed.add(prior.station);
+    selection.page++;
+    render();
+    window.scrollTo(0, 0);
+  } else render();
+  (chapter.hidden ? get('previous') : get('chapter-actions').querySelector('button'))?.focus();
+} });
+
+function openExperience(station, animal) {
+  openedStage = { station, animal };
+  audio.pause();
+  get('reader').hidden = true;
+  experience.open(station, animal, stageName(station, animal));
+}
+
+function syncNarrationControls() {
+  narrationToggle.setAttribute('aria-label', audio.paused ? tr('Seslendirmeyi oynat', 'Play narration') : tr('Seslendirmeyi duraklat', 'Pause narration'));
+  narrationToggle.querySelector('img').src = audio.paused ? './ui/play.png' : './ui/pause_button.png';
+  narrationProgress.disabled = !Number.isFinite(audio.duration) || audio.duration <= 0;
+  narrationProgress.value = narrationProgress.disabled ? 0 : 100 * audio.currentTime / audio.duration;
+}
+for (const event of ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'emptied']) {
+  audio.addEventListener(event, syncNarrationControls);
+}
+narrationToggle.onclick = () => {
+  if (audio.paused) audio.play().catch(() => {});
+  else {
+    followNarration = false;
+    audio.pause();
+  }
+};
+narrationProgress.oninput = () => {
+  if (!narrationProgress.disabled) audio.currentTime = Number(narrationProgress.value) * audio.duration / 100;
+};
+musicControl.onclick = async () => {
+  if (!music.paused) music.pause();
+  else await music.play().catch(() => {});
+  musicControl.setAttribute('aria-pressed', String(!music.paused));
+  musicControl.querySelector('img').src = music.paused ? './ui/muted.png' : './ui/mute_button.png';
+};
+get('landscape').onclick = async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+    await window.screen.orientation?.lock?.('landscape');
+  } catch {
+    // Browsers without orientation lock keep the rotate instruction visible.
+  }
+};
+language.onchange = render;
+get('previous').onclick = () => turn(-1);
+get('next').onclick = () => turn(1);
+get('restart').onclick = () => {
+  selection.page = 0;
+  selection.animal = 'leopard';
+  selection.completed.clear();
+  render();
+  window.scrollTo(0, 0);
+};
+let touchStart;
+spread.addEventListener('touchstart', event => {
+  touchStart = event.changedTouches[0];
+}, { passive: true });
+spread.addEventListener('touchend', event => {
+  if (!touchStart) return;
+  const { clientX, clientY } = event.changedTouches[0];
+  const dx = clientX - touchStart.clientX;
+  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(clientY - touchStart.clientY) * 1.5) turn(dx > 0 ? -1 : 1);
+  touchStart = null;
+}, { passive: true });
+window.addEventListener('keydown', event => {
+  if (!data || openedStage || ['SELECT', 'AUDIO', 'BUTTON'].includes(document.activeElement?.tagName)) return;
+  if (event.key === 'ArrowRight') turn(1);
+  if (event.key === 'ArrowLeft') turn(-1);
+});
+window.addEventListener('pagehide', experience.dispose);
+
+fetch('./story-data.json').then(response => {
+  if (!response.ok) throw Error('Story unavailable');
+  return response.json();
+}).then(story => {
+  data = story;
+  const tracks = story.music ?? [];
+  musicControl.hidden = !tracks.length;
+  if (tracks.length) music.src = tracks[Math.floor(Math.random() * tracks.length)];
+  get('load-status').hidden = true;
+  get('book').hidden = false;
+  render();
+}).catch(() => {
+  get('load-status').textContent = 'Kitap yüklenemedi. Sayfayı yenileyerek tekrar deneyebilirsin.';
+});
