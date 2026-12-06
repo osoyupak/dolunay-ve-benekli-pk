@@ -68,10 +68,6 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid
 .scan-controls h2 { margin: 0; font-size: 1rem; text-align: left; }
 .scan-footer { bottom: 0; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
 .scan-footer p { margin: 0 0 .5rem; }
-@media (max-width: 600px) {
-  .spread { flex-direction: column; align-items: center; gap: .35rem; }
-  .leaf, .leaf:first-child, .leaf:last-child { width: 100%; max-width: 480px; flex: auto; border-radius: .75rem; }
-}
 .target-preview {
   position: absolute;
   inset: 0;
@@ -130,7 +126,7 @@ select { padding: .2rem .3rem; }
   background: linear-gradient(90deg, transparent, #44260730);
   pointer-events: none;
 }
-.leaf > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
+.leaf > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 0; }
 .leaf p, .leaf p:first-of-type, .leaf p:last-of-type {
   margin: 0;
   padding: 0;
@@ -139,9 +135,9 @@ select { padding: .2rem .3rem; }
   line-height: 1.17;
   white-space: pre-line;
 }
-.leaf .page-text { position: absolute; display: flex; flex-direction: column; }
+.leaf .page-text { position: absolute; z-index: 1; display: flex; flex-direction: column; }
 .leaf .page-text p { font: inherit; color: inherit; }
-.leaf .logos { position: absolute; bottom: 5%; left: 6%; width: 55%; padding: 0; gap: 4%; }
+.leaf .logos { position: absolute; z-index: 2; bottom: 5%; left: 6%; width: 55%; padding: 0; gap: 4%; }
 .leaf .logos img { max-height: 8cqw; max-width: 45%; }
 .controls { gap: .4rem; }
 .navigation { margin: .35rem 0 .15rem; }
@@ -161,24 +157,6 @@ button.quiet { background: #f4dfb9; color: #5c3010; }
 #narration { height: 2.25rem; max-width: 45vw; }
 .scan-controls, .scan-footer { background: #44280deb; }
 .scan-controls h2 { font: 1.2rem Caesar, Temel, Georgia, serif; }
-#rotate-screen { display: none; }
-@media (orientation: portrait) and (any-pointer: coarse) {
-  #rotate-screen {
-    position: fixed;
-    z-index: 10;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: .7rem;
-    text-align: center;
-    padding: 1.5rem;
-    color: #61370f;
-    background: #f5e3bf;
-    font-family: Tilt, sans-serif;
-  }
-  #rotate-screen strong { font: clamp(1.25rem, 6vw, 2rem) Caesar, Temel, Georgia, serif; }
-}
 @media (orientation: landscape) and (max-height: 460px) {
   #book { position: relative; padding-bottom: .15rem; }
   .spread { --page: min(calc((100vw - 1.25rem) / 2), calc(100dvh - 5.8rem), 38rem); }
@@ -193,4 +171,62 @@ button.quiet { background: #f4dfb9; color: #5c3010; }
 #music[aria-pressed="true"] { background: #f4dfb9; }
 @media (orientation: landscape) and (max-height: 460px) {
   .audio-controls input { width: clamp(2rem, 9vw, 5rem); margin: 0; }
+}
+
+/* The book uses a landscape canvas even when a phone stays in portrait. */
+#landscape-stage { position: relative; min-height: 100dvh; }
+@media (orientation: portrait) and (any-pointer: coarse) {
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  #landscape-stage {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100dvh;
+    height: 100dvw;
+    min-height: 0;
+    transform-origin: top left;
+    transform: translateX(100dvw) rotate(90deg);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  #scanner { position: absolute; }
+  .spread {
+    --page: min(calc((100dvh - 1rem) / 2), calc(100dvw - 6.9rem), 38rem);
+  }
+  #book:has(#chapter:not([hidden])) .spread {
+    --page: min(calc((100dvh - 1rem) / 2), calc(100dvw - 9.1rem), 38rem);
+  }
+  .target-preview { max-height: 52dvw; }
+}
+
+body { background: #f8efe6 url('./ui/bg.png') center / cover; }
+header { background: #8a090b; }
+button { background: #8a090b; }
+#landscape-stage { background: inherit; }
+.spread { position: relative; }
+.spread::after {
+  content: '';
+  position: absolute;
+  inset: .25rem 0 auto;
+  height: .65rem;
+  opacity: 0;
+  pointer-events: none;
+}
+.spread:has(.leaf + .leaf)::after {
+  inset: 0 auto 0 50%;
+  transform: translateX(-50%);
+  width: 10%;
+  height: auto;
+  background: url('./ui/distort_effect.png') center / 100% 100% no-repeat;
+  opacity: .62;
+  z-index: 3;
+}
+.leaf:first-child:not(:only-child)::after { content: none; }
+.spread::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -.28rem;
+  height: .18rem;
+  pointer-events: none;
+  background: url('./ui/progress_bar_-full.png') left / 100% 100% no-repeat;
+  clip-path: inset(0 calc(100% - var(--page-progress, 0%)) 0 0);
 }

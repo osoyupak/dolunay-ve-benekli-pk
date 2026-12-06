@@ -110,9 +110,6 @@ function render() {
   get('byline').textContent = tr('Yazan ve resimleyen İlayda Soyupak', 'Written and illustrated by İlayda Soyupak');
   get('previous').setAttribute('aria-label', tr('Önceki sayfa', 'Previous page'));
   get('next').setAttribute('aria-label', tr('Sonraki sayfa', 'Next page'));
-  get('rotate-title').textContent = tr('Telefonunu yatay çevir', 'Turn your phone sideways');
-  get('landscape').hidden = !document.documentElement.requestFullscreen || !window.screen?.orientation?.lock;
-  get('landscape').textContent = tr('Yatay ekranı aç', 'Open landscape view');
   musicControl.setAttribute('aria-label', tr('Arka plan müziği', 'Background music'));
   syncNarrationControls();
   narrationProgress.setAttribute('aria-label', tr('Seslendirme ilerlemesi', 'Narration progress'));
@@ -120,6 +117,7 @@ function render() {
   get('restart').hidden = page === 0;
   get('page-number').textContent = `${page + 1} / ${pages.length}`;
   spread.replaceChildren(...pages[page].map(leaf).filter(Boolean));
+  spread.style.setProperty('--page-progress', (page / (pages.length - 1) * 100) + '%');
   const track = narrationFor(page);
   get('audio-controls').hidden = !track;
   if (track && audio.getAttribute('src') !== track) {
@@ -150,11 +148,16 @@ function render() {
   )));
 }
 
+function scrollBookToTop() {
+  get('landscape-stage').scrollTo?.(0, 0);
+  window.scrollTo(0, 0);
+}
+
 function turn(direction) {
   if ((direction < 0 ? get('previous') : get('next')).disabled) return;
   selection.page += direction;
   render();
-  window.scrollTo(0, 0);
+  scrollBookToTop();
 }
 
 const experience = createExperience({ get, tr, button, soundFor(id) {
@@ -171,7 +174,7 @@ const experience = createExperience({ get, tr, button, soundFor(id) {
     selection.completed.add(prior.station);
     selection.page++;
     render();
-    window.scrollTo(0, 0);
+    scrollBookToTop();
   } else render();
   (chapter.hidden ? get('previous') : get('chapter-actions').querySelector('button'))?.focus();
 } });
@@ -208,14 +211,6 @@ musicControl.onclick = async () => {
   musicControl.setAttribute('aria-pressed', String(!music.paused));
   musicControl.querySelector('img').src = music.paused ? './ui/muted.png' : './ui/mute_button.png';
 };
-get('landscape').onclick = async () => {
-  try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
-    await window.screen.orientation?.lock?.('landscape');
-  } catch {
-    // Browsers without orientation lock keep the rotate instruction visible.
-  }
-};
 language.onchange = render;
 get('previous').onclick = () => turn(-1);
 get('next').onclick = () => turn(1);
@@ -224,7 +219,7 @@ get('restart').onclick = () => {
   selection.animal = 'leopard';
   selection.completed.clear();
   render();
-  window.scrollTo(0, 0);
+  scrollBookToTop();
 };
 let touchStart;
 spread.addEventListener('touchstart', event => {
@@ -233,8 +228,10 @@ spread.addEventListener('touchstart', event => {
 spread.addEventListener('touchend', event => {
   if (!touchStart) return;
   const { clientX, clientY } = event.changedTouches[0];
-  const dx = clientX - touchStart.clientX;
-  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(clientY - touchStart.clientY) * 1.5) turn(dx > 0 ? -1 : 1);
+  const rotated = window.matchMedia('(orientation: portrait) and (any-pointer: coarse)').matches;
+  const dx = rotated ? clientY - touchStart.clientY : clientX - touchStart.clientX;
+  const dy = rotated ? clientX - touchStart.clientX : clientY - touchStart.clientY;
+  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx > 0 ? -1 : 1);
   touchStart = null;
 }, { passive: true });
 window.addEventListener('keydown', event => {
