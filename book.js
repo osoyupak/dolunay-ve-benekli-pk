@@ -1,6 +1,8 @@
 import { createExperience } from './experience.js';
 
 const get = id => document.getElementById(id);
+const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === 'playkubu';
+if (embedded) document.querySelector('.portal-site-header').hidden = true;
 const languageKey = 'playkubu.language';
 const launchLanguage = new URLSearchParams(location.search).get('lang');
 function isLanguage(value) {
