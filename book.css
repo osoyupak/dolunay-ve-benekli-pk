@@ -230,3 +230,83 @@ button { background: #8a090b; }
   background: url('./ui/progress_bar_-full.png') left / 100% 100% no-repeat;
   clip-path: inset(0 calc(100% - var(--page-progress, 0%)) 0 0);
 }
+
+.portal-site-header {
+  color: #1d1934;
+  background: #fff;
+  border-bottom: 1px solid #ded8e9;
+  padding: .65rem max(1rem, calc((100% - 1100px) / 2));
+}
+.brand, .portal-header-actions, .language-switch {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.brand { font-size: 1.85rem; font-weight: 900; letter-spacing: -.05em; }
+.brand-word b { color: #8054d0; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  background: #bfa6fa;
+  border-radius: .75rem;
+  transform: rotate(-8deg);
+}
+.brand-mark i {
+  width: .95rem;
+  height: 1.05rem;
+  background: #29184c;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.language-switch { gap: .2rem; padding: .2rem; border-radius: .75rem; background: #eee8f8; }
+.language-switch button, .portal-secondary {
+  font: 700 .84rem/1.2 system-ui, sans-serif;
+  padding: .5rem .6rem;
+  border: 0;
+  border-radius: .55rem;
+  color: #412584;
+  background: transparent;
+}
+.language-switch button[aria-pressed="true"] { color: #fff; background: #5632a9; }
+.portal-secondary { border: 1px solid #ded8e9; text-align: center; }
+.reader-toolbar {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem 1rem;
+  margin: .65rem auto 0;
+  padding: .35rem .45rem;
+  background: #fff;
+  border: 1px solid #ded8e9;
+  border-radius: .9rem;
+  box-shadow: 0 3px 12px #25143d15;
+}
+.reader-toolbar .controls { margin: 0; }
+.reader-toolbar button, #music[aria-pressed="true"] {
+  min-height: 2.3rem;
+  background: #eee8f8;
+  color: #412584;
+  border-radius: .6rem;
+  font: 700 .8rem/1.1 system-ui, sans-serif;
+}
+.reader-toolbar button:hover:not(:disabled) { background: #e2d5f8; }
+.reader-toolbar button:disabled { opacity: .4; }
+#page-number { color: #412584; font: 700 .82rem system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.audio-controls input { accent-color: #5632a9; }
+.portal-site-header :focus-visible, .reader-toolbar :focus-visible {
+  outline: 2px solid #5632a9;
+  outline-offset: 2px;
+}
+@media (orientation: landscape) and (max-height: 460px), (orientation: portrait) and (any-pointer: coarse) {
+  .portal-site-header { padding: .35rem .65rem; }
+  .brand { font-size: 1.2rem; gap: .45rem; }
+  .brand-mark { width: 1.7rem; height: 1.7rem; border-radius: .5rem; }
+  .brand-mark i { width: .66rem; height: .72rem; }
+  .language-switch button, .portal-secondary { min-height: 30px; padding: .25rem .45rem; }
+  .reader-toolbar { margin-top: .45rem; gap: .3rem .6rem; padding: .2rem .35rem; }
+  .reader-toolbar button { min-height: 1.85rem; }
+}

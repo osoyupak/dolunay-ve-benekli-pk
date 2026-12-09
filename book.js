@@ -1,17 +1,23 @@
 import { createExperience } from './experience.js';
 
 const get = id => document.getElementById(id);
-const language = get('language');
+const languageKey = 'playkubu.language';
+const launchLanguage = new URLSearchParams(location.search).get('lang');
+function isLanguage(value) {
+  return value === 'tr' || value === 'en';
+}
+function savedLanguage() {
+  try { return localStorage.getItem(languageKey); } catch { return null; }
+}
+let language = isLanguage(launchLanguage) ? launchLanguage : savedLanguage() === 'en' ? 'en' : 'tr';
 const audio = get('narration');
 const musicControl = get('music');
 const music = new Audio();
 music.preload = 'none';
 music.loop = true;
 music.volume = .1;
-let followNarration = false;
 const narrationToggle = get('narration-toggle');
 const narrationProgress = get('narration-progress');
-audio.addEventListener('play', () => { followNarration = true; });
 const spread = get('spread');
 const chapter = get('chapter');
 const unityFonts = {
@@ -29,10 +35,11 @@ const stageNames = [
 const stops = new Map([[10, 0], [17, 1], [21, 2], [22, 3]]);
 const selection = { animal: 'leopard', page: 0, completed: new Set() };
 let data;
+let loadFailed = false;
 let openedStage;
-const tr = (turkish, english) => language.value === 'tr' ? turkish : english;
+const tr = (turkish, english) => language === 'tr' ? turkish : english;
 const nameOf = animal => animal === 'vulture' ? tr('Akbaba', 'Vulture') : 'Benekli';
-const stageName = (id, animal) => stageNames[id][(language.value === 'tr' ? 0 : 2) + (animal === 'vulture' ? 1 : 0)];
+const stageName = (id, animal) => stageNames[id][(language === 'tr' ? 0 : 2) + (animal === 'vulture' ? 1 : 0)];
 
 function button(title, onClick, quiet = false) {
   const node = document.createElement('button');
@@ -54,9 +61,9 @@ function leaf(content) {
     node.append(img);
   }
   content.text.forEach((paragraph, index) => {
-    if (!paragraph[language.value]) return;
+    if (!paragraph[language]) return;
     const p = document.createElement('p');
-    p.textContent = paragraph[language.value];
+    p.textContent = paragraph[language];
     const box = content.layout?.[index];
     if (!box) {
       node.append(p);
@@ -90,8 +97,8 @@ function leaf(content) {
 }
 
 function narrationFor(page) {
-  const tracks = data.audio[language.value];
-  const turkish = language.value === 'tr';
+  const tracks = data.audio[language];
+  const turkish = language === 'tr';
   if (page < 2) return tracks[turkish ? 'WelcomeAudiosTR' : 'WelcomeAudiosEN'][page];
   const alternateIndex = [11, 12, 18].indexOf(page);
   if (selection.animal === 'vulture' && alternateIndex >= 0) {
@@ -100,12 +107,19 @@ function narrationFor(page) {
   return tracks[turkish ? 'turkishAudioClips' : 'englishAudioClips'][page - 2];
 }
 
-function render() {
-  const { animal, page, completed } = selection;
-  const pages = animal === 'vulture' ? data.alternate : data.standard;
-  document.documentElement.lang = language.value;
-  get('library').textContent = tr('← Kütüphane', '← Library');
-  get('language-label').textContent = tr('Dil', 'Language');
+function renderLanguage() {
+  document.documentElement.lang = language;
+  get('library').setAttribute('aria-label', tr('PlayKubu kütüphanesi', 'PlayKubu library'));
+  get('parent-dashboard').textContent = tr('Ebeveyn paneli', 'Parent dashboard');
+  get('language-switch').setAttribute('aria-label', tr('Dil', 'Language'));
+  for (const option of get('language-switch').querySelectorAll('button')) {
+    option.setAttribute('aria-pressed', String(option.dataset.language === language));
+  }
+  get('load-status').textContent = loadFailed
+    ? tr('Kitap yüklenemedi. Sayfayı yenileyerek tekrar deneyebilirsin.', 'The book could not load. Refresh the page to try again.')
+    : tr('Kitap açılıyor…', 'Opening the book…');
+  get('page-navigation').setAttribute('aria-label', tr('Sayfalar', 'Pages'));
+  spread.setAttribute('aria-label', tr('Kitap sayfaları', 'Book pages'));
   get('title').textContent = tr('Dolunay ve Benekli’nin Maceraları', 'The Adventures of Dolunay and Benekli');
   get('byline').textContent = tr('Yazan ve resimleyen İlayda Soyupak', 'Written and illustrated by İlayda Soyupak');
   get('previous').setAttribute('aria-label', tr('Önceki sayfa', 'Previous page'));
@@ -114,16 +128,22 @@ function render() {
   syncNarrationControls();
   narrationProgress.setAttribute('aria-label', tr('Seslendirme ilerlemesi', 'Narration progress'));
   get('restart').textContent = tr('Başa dön', 'Start over');
+  document.title = get('title').textContent + ' · PlayKubu';
+}
+
+function render({ autoplay = true } = {}) {
+  const { animal, page, completed } = selection;
+  const pages = animal === 'vulture' ? data.alternate : data.standard;
+  renderLanguage();
   get('restart').hidden = page === 0;
   get('page-number').textContent = `${page + 1} / ${pages.length}`;
   spread.replaceChildren(...pages[page].map(leaf).filter(Boolean));
   spread.style.setProperty('--page-progress', (page / (pages.length - 1) * 100) + '%');
   const track = narrationFor(page);
   get('audio-controls').hidden = !track;
-  if (track && audio.getAttribute('src') !== track) {
-    const autoplay = followNarration && !openedStage;
-    audio.src = track;
-    if (autoplay) audio.play().catch(() => {});
+  if (track) {
+    if (audio.getAttribute('src') !== track) audio.src = track;
+    if (autoplay && !openedStage) playNarration();
   }
   if (!track && audio.hasAttribute('src')) {
     audio.removeAttribute('src');
@@ -161,7 +181,7 @@ function turn(direction) {
 }
 
 const experience = createExperience({ get, tr, button, soundFor(id) {
-  return data.arPrompts?.[language.value]?.[id];
+  return data.arPrompts?.[language]?.[id];
 }, onClose(completed) {
   get('reader').hidden = false;
   const prior = openedStage;
@@ -175,7 +195,7 @@ const experience = createExperience({ get, tr, button, soundFor(id) {
     selection.page++;
     render();
     scrollBookToTop();
-  } else render();
+  } else render({ autoplay: false });
   (chapter.hidden ? get('previous') : get('chapter-actions').querySelector('button'))?.focus();
 } });
 
@@ -195,12 +215,13 @@ function syncNarrationControls() {
 for (const event of ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'emptied']) {
   audio.addEventListener(event, syncNarrationControls);
 }
+function playNarration() {
+  audio.play().catch(syncNarrationControls);
+}
+
 narrationToggle.onclick = () => {
-  if (audio.paused) audio.play().catch(() => {});
-  else {
-    followNarration = false;
-    audio.pause();
-  }
+  if (audio.paused) playNarration();
+  else audio.pause();
 };
 narrationProgress.oninput = () => {
   if (!narrationProgress.disabled) audio.currentTime = Number(narrationProgress.value) * audio.duration / 100;
@@ -211,7 +232,26 @@ musicControl.onclick = async () => {
   musicControl.setAttribute('aria-pressed', String(!music.paused));
   musicControl.querySelector('img').src = music.paused ? './ui/muted.png' : './ui/mute_button.png';
 };
-language.onchange = render;
+function changeLanguage(value) {
+  if (!isLanguage(value) || value === language) return;
+  language = value;
+  const url = new URL(location.href);
+  url.searchParams.set('lang', language);
+  history.replaceState(history.state, '', url);
+  if (data && !openedStage) render();
+  else renderLanguage();
+}
+
+get('language-switch').onclick = event => {
+  const value = event.target.closest('button')?.dataset.language;
+  if (!isLanguage(value)) return;
+  try { localStorage.setItem(languageKey, value); } catch {}
+  changeLanguage(value);
+};
+window.addEventListener('storage', event => {
+  if (event.key === languageKey && !openedStage) changeLanguage(event.newValue);
+});
+renderLanguage();
 get('previous').onclick = () => turn(-1);
 get('next').onclick = () => turn(1);
 get('restart').onclick = () => {
@@ -241,7 +281,7 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('pagehide', experience.dispose);
 
-fetch('./story-data.json').then(response => {
+fetch('./story-data.json?v=reader-2').then(response => {
   if (!response.ok) throw Error('Story unavailable');
   return response.json();
 }).then(story => {
@@ -253,5 +293,6 @@ fetch('./story-data.json').then(response => {
   get('book').hidden = false;
   render();
 }).catch(() => {
-  get('load-status').textContent = 'Kitap yüklenemedi. Sayfayı yenileyerek tekrar deneyebilirsin.';
+  loadFailed = true;
+  renderLanguage();
 });

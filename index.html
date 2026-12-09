@@ -3,17 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f243f">
+<meta name="theme-color" content="#ffffff">
 <title>Dolunay ve Benekli’nin Maceraları · PlayKubu</title>
-<link rel="stylesheet" href="./book.css">
-<script type="module" src="./book.js"></script>
+<link rel="stylesheet" href="./book.css?v=reader-2">
+<script type="module" src="./book.js?v=reader-2"></script>
 </head>
 <body>
 <div id="landscape-stage">
-<header>
-  <a id="library" href="https://playkubu.com/kutuphane">← Kütüphane</a>
-  <span class="wordmark">PlayKubu</span>
-  <label class="language"><span id="language-label">Dil</span><select id="language"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+<header class="portal-site-header">
+  <a class="brand" id="library" href="https://playkubu.com/kutuphane">
+    <span class="brand-mark" aria-hidden="true"><i></i></span>
+    <span class="brand-word">Play<b>Kubu</b></span>
+  </a>
+  <div class="portal-header-actions">
+    <div id="language-switch" class="language-switch" role="group" aria-label="Dil">
+      <button type="button" lang="tr" data-language="tr" aria-label="Türkçe">TR</button>
+      <button type="button" lang="en" data-language="en" aria-label="English">EN</button>
+    </div>
+    <a id="parent-dashboard" class="portal-secondary" href="https://playkubu.com/ebeveyn">Ebeveyn paneli</a>
+  </div>
 </header>
 <main id="reader">
   <section class="heading"><h1 id="title">Dolunay ve Benekli’nin Maceraları</h1><p id="byline">Yazan ve resimleyen İlayda Soyupak</p></section>
@@ -25,12 +33,14 @@
       <p id="chapter-note" class="visually-hidden"></p>
       <div id="chapter-actions" class="controls"></div>
     </div>
-    <nav class="controls navigation" aria-label="Sayfalar">
+    <div class="reader-toolbar">
+    <nav id="page-navigation" class="controls navigation" aria-label="Sayfalar">
       <button id="previous" type="button"><img src="./ui/next.png" alt=""></button>
       <span id="page-number" aria-live="polite"></span>
       <button id="next" type="button"><img src="./ui/next.png" alt=""></button>
     </nav>
-    <div class="controls"><audio id="narration" preload="metadata" hidden></audio><div id="audio-controls" class="audio-controls" hidden><button id="narration-toggle" type="button" class="quiet"><img src="./ui/play.png" alt=""></button><input id="narration-progress" type="range" min="0" max="100" value="0" step="0.1"></div><button id="music" type="button" class="quiet" aria-pressed="false"><img src="./ui/muted.png" alt=""></button><button id="restart" type="button" class="quiet" hidden></button></div>
+    <div class="controls reader-audio"><audio id="narration" preload="metadata" hidden></audio><div id="audio-controls" class="audio-controls" hidden><button id="narration-toggle" type="button" class="quiet"><img src="./ui/play.png" alt=""></button><input id="narration-progress" type="range" min="0" max="100" value="0" step="0.1"></div><button id="music" type="button" class="quiet" aria-pressed="false"><img src="./ui/muted.png" alt=""></button><button id="restart" type="button" class="quiet" hidden></button></div>
+    </div>
   </div>
 </main>
 <section id="scanner" aria-labelledby="scan-title" hidden>
