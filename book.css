@@ -310,3 +310,34 @@ button { background: #8a090b; }
   .reader-toolbar { margin-top: .45rem; gap: .3rem .6rem; padding: .2rem .35rem; }
   .reader-toolbar button { min-height: 1.85rem; }
 }
+
+.spread-frame { position: relative; width: fit-content; max-width: 100%; margin: auto; }
+.page-edge {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: clamp(2rem, 5vw, 2.75rem);
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid #ded8e9;
+  border-radius: .75rem;
+  background: #fffffff0;
+  color: #412584;
+  box-shadow: 0 2px 8px #25143d26;
+}
+.page-edge span { font: 700 1.65rem/1 system-ui, sans-serif; }
+.page-edge:hover, .page-edge:focus-visible { background: #eee8f8; }
+.page-edge:focus-visible { outline: 2px solid #5632a9; outline-offset: 2px; }
+.page-edge-previous { left: .35rem; }
+.page-edge-next { right: .35rem; }
+.reader-toolbar button { min-height: 2.55rem; min-width: 2.55rem; }
+.reader-toolbar .navigation button img { width: 1.65rem; height: 1.35rem; }
+.reader-toolbar .audio-controls button img, .reader-toolbar #music img { width: 1.35rem; height: 1.35rem; }
+@media (orientation: landscape) and (max-height: 460px), (orientation: portrait) and (any-pointer: coarse) {
+  .reader-toolbar button { min-width: 2.25rem; min-height: 2.25rem; }
+  .reader-toolbar .navigation button img { width: 1.5rem; height: 1.2rem; }
+  .reader-toolbar .audio-controls button img, .reader-toolbar #music img { width: 1.25rem; height: 1.25rem; }
+}

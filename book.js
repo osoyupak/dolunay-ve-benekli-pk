@@ -1,8 +1,6 @@
 import { createExperience } from './experience.js';
 
 const get = id => document.getElementById(id);
-const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === 'playkubu';
-if (embedded) document.querySelector('.portal-site-header').hidden = true;
 const languageKey = 'playkubu.language';
 const launchLanguage = new URLSearchParams(location.search).get('lang');
 function isLanguage(value) {
@@ -126,6 +124,9 @@ function renderLanguage() {
   get('byline').textContent = tr('Yazan ve resimleyen İlayda Soyupak', 'Written and illustrated by İlayda Soyupak');
   get('previous').setAttribute('aria-label', tr('Önceki sayfa', 'Previous page'));
   get('next').setAttribute('aria-label', tr('Sonraki sayfa', 'Next page'));
+  for (const direction of ['previous', 'next']) {
+    get('edge-' + direction).setAttribute('aria-label', get(direction).getAttribute('aria-label'));
+  }
   musicControl.setAttribute('aria-label', tr('Arka plan müziği', 'Background music'));
   syncNarrationControls();
   narrationProgress.setAttribute('aria-label', tr('Seslendirme ilerlemesi', 'Narration progress'));
@@ -156,6 +157,9 @@ function render({ autoplay = true } = {}) {
   const required = station != null && !completed.has(station);
   get('previous').disabled = page === 0;
   get('next').disabled = page === pages.length - 1 || required;
+  for (const direction of ['previous', 'next']) {
+    get('edge-' + direction).hidden = get(direction).disabled;
+  }
   chapter.hidden = station == null;
   if (station == null) return;
   get('chapter-title').textContent = station === 0
@@ -256,6 +260,8 @@ window.addEventListener('storage', event => {
 renderLanguage();
 get('previous').onclick = () => turn(-1);
 get('next').onclick = () => turn(1);
+get('edge-previous').onclick = () => turn(-1);
+get('edge-next').onclick = () => turn(1);
 get('restart').onclick = () => {
   selection.page = 0;
   selection.animal = 'leopard';
